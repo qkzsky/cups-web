@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CUPS 打印</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="page">
+        <header class="navbar">
+            <h1 class="navbar-title">CUPS 打印</h1>
+            <div class="tabs tabs-inline">
+                <button id="tabPrint" class="tab-btn active" type="button">打印</button>
+                <button id="tabRecords" class="tab-btn" type="button">打印记录</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div id="panelPrint" class="tab-panel active" style="display:block;">
+                <section class="card">
+                    <h2 class="card-title">打印</h2>
+
+                    <div class="grid-layout">
+                        <div class="left-panel">
+                            <div class="form-group">
+                                <label class="label">打印机</label>
+                                <select id="printer" class="select-input">
+                                    <option value="">加载中...</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="label">文件</label>
+                                <input type="file" id="fileInput" class="file-input"
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.png,.jpg,.jpeg,.gif,.bmp">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="label">打印选项</label>
+                                <div id="duplexOptions" class="option-group segmented">
+                                    <label class="option">
+                                        <input type="radio" name="duplexMode" value="simplex" checked>
+                                        <span class="option-text">单面打印</span>
+                                    </label>
+                                    <label id="duplexAutoWrap" class="option">
+                                        <input type="radio" name="duplexMode" value="auto">
+                                        <span class="option-text">双面打印（自动）</span>
+                                    </label>
+                                    <label id="duplexManualWrap" class="option">
+                                        <input type="radio" name="duplexMode" value="manual">
+                                        <span class="option-text">双面打印（手动）</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="manualDuplexOptions" class="form-group" style="display:none;">
+                                <label class="label">翻纸方式</label>
+                                <div id="flipModeOptions" class="option-group segmented">
+                                    <label class="option">
+                                        <input type="radio" name="flipMode" value="face-down" checked>
+                                        <span class="option-text">出纸面朝下（常见）</span>
+                                    </label>
+                                    <label class="option">
+                                        <input type="radio" name="flipMode" value="face-up">
+                                        <span class="option-text">出纸面朝上</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="manualDuplexHint" class="hint-box" style="display:none;">
+                                <div class="hint-title">手动双面打印说明</div>
+                                <ol id="manualDuplexSteps" class="hint-list"></ol>
+                                <div class="hint-note">如果方向不对，请切换“翻纸方式”再试。</div>
+                            </div>
+
+                            <div class="form-group">
+                                <button id="advancedToggle" class="btn btn-ghost btn-sm" type="button">
+                                    高级选项
+                                </button>
+                            </div>
+
+                            <div id="advancedOptions" class="advanced-options" style="display:none;">
+                                <div class="form-group">
+                                    <label class="label">颜色模式</label>
+                                    <div class="option-group segmented">
+                                        <label class="option">
+                                            <input type="radio" name="colorMode" value="false" checked>
+                                            <span class="option-text">黑白打印</span>
+                                        </label>
+                                        <label class="option">
+                                            <input type="radio" name="colorMode" value="true">
+                                            <span class="option-text">彩色打印</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="label">演练模式</label>
+                                    <label class="checkbox-row">
+                                        <input type="checkbox" id="dryRun">
+                                        <span>不实际打印（只记录）</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="button-group">
+                                <button id="printBtn" class="btn btn-primary" disabled>打印</button>
+                                <button id="convertBtn" class="btn" disabled>转换</button>
+                                <a id="downloadLink" class="btn btn-ghost" style="display:none;">下载预览</a>
+                            </div>
+
+                            <div id="message" class="message"></div>
+
+                            <div id="conversionStatus" class="status-box" style="display:none;">
+                                <div class="status-label">转换状态</div>
+                                <div id="statusText" class="status-text"></div>
+                            </div>
+
+                            <div id="pageEstimate" class="page-estimate" style="display:none;">
+                                预估页数: <span id="pageCount">0</span><span id="estimatedMark" style="display:none;">
+                                    (估算)</span>
+                            </div>
+                        </div>
+
+                        <div class="right-panel">
+                            <label class="label">预览</label>
+                            <div class="preview-container">
+                                <div id="imagePreview" class="preview-image" style="display:none;">
+                                    <img id="previewImg" alt="preview">
+                                </div>
+                                <div id="pdfPreview" class="preview-pdf" style="display:none;">
+                                    <iframe id="previewFrame"></iframe>
+                                </div>
+                                <div id="textPreview" class="preview-text" style="display:none;">
+                                    <pre id="previewText"></pre>
+                                </div>
+                                <div id="noPreview" class="preview-none">
+                                    无预览可用
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div id="panelRecords" class="tab-panel" style="display:none;">
+                <section class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">打印记录</h2>
+                        <div class="card-actions">
+                            <button id="bulkCleanupBtn" class="btn btn-sm" disabled>批量清理</button>
+                            <button id="refreshBtn" class="btn btn-sm">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                    <path d="M3 3v5h5"></path>
+                                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                                    <path d="M16 21h5v-5"></path>
+                                </svg>
+                                刷新
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="recordsLoading" class="loading" style="display:none;">
+                        <div class="spinner"></div>
+                    </div>
+
+                    <div id="recordsEmpty" class="empty-message" style="display:none;">
+                        暂无打印记录
+                    </div>
+
+                    <div id="recordsTable" class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th><input id="selectAllRecords" type="checkbox" /></th>
+                                    <th>时间</th>
+                                    <th>文件名</th>
+                                    <th>打印机</th>
+                                    <th>页数（实际/总计）</th>
+                                    <th>选项</th>
+                                    <th>状态</th>
+                                    <th>设备状态</th>
+                                    <th>Job ID</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+    </div>
+
+    <div id="confirmModal" class="modal-backdrop" style="display:none;">
+        <div class="modal">
+            <div id="confirmTitle" class="modal-title">确认操作</div>
+            <div id="confirmBody" class="modal-body"></div>
+            <label id="confirmAckWrap" class="modal-ack" style="display:none;">
+                <input id="confirmAck" type="checkbox">
+                <span id="confirmAckText"></span>
+            </label>
+            <div class="modal-actions">
+                <button id="confirmCancelBtn" class="btn">取消</button>
+                <button id="confirmOkBtn" class="btn btn-primary">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // State
+            let printers = [];
+            let selectedFile = null;
+            let pdfBlob = null;
+            let previewUrl = '';
+            let previewType = '';
+            let converting = false;
+            let converted = false;
+            let downloadName = '';
+
+            // DOM Elements
+            const printerSelect = document.getElementById('printer');
+            const fileInput = document.getElementById('fileInput');
+            const duplexRadios = document.querySelectorAll('input[name="duplexMode"]');
+            const duplexAutoWrap = document.getElementById('duplexAutoWrap');
+            const duplexManualWrap = document.getElementById('duplexManualWrap');
+            const colorRadios = document.querySelectorAll('input[name="colorMode"]');
+            const flipModeRadios = document.querySelectorAll('input[name="flipMode"]');
+            const dryRunToggle = document.getElementById('dryRun');
+            const printBtn = document.getElementById('printBtn');
+            const convertBtn = document.getElementById('convertBtn');
+            const downloadLink = document.getElementById('downloadLink');
+            const message = document.getElementById('message');
+            const conversionStatus = document.getElementById('conversionStatus');
+            const statusText = document.getElementById('statusText');
+            const pageEstimate = document.getElementById('pageEstimate');
+            const pageCount = document.getElementById('pageCount');
+            const estimatedMark = document.getElementById('estimatedMark');
+            const imagePreview = document.getElementById('imagePreview');
+            const pdfPreview = document.getElementById('pdfPreview');
+            const textPreview = document.getElementById('textPreview');
+            const noPreview = document.getElementById('noPreview');
+            const previewImg = document.getElementById('previewImg');
+            const previewFrame = document.getElementById('previewFrame');
+            const previewText = document.getElementById('previewText');
+            const refreshBtn = document.getElementById('refreshBtn');
+            const bulkCleanupBtn = document.getElementById('bulkCleanupBtn');
+            const selectAllRecords = document.getElementById('selectAllRecords');
+            const recordsLoading = document.getElementById('recordsLoading');
+            const recordsEmpty = document.getElementById('recordsEmpty');
+            const recordsTable = document.getElementById('recordsTable');
+            const recordsBody = document.getElementById('recordsBody');
+            const manualDuplexHint = document.getElementById('manualDuplexHint');
+            const manualDuplexOptions = document.getElementById('manualDuplexOptions');
+            const manualDuplexSteps = document.getElementById('manualDuplexSteps');
+            const confirmModal = document.getElementById('confirmModal');
+            const confirmTitle = document.getElementById('confirmTitle');
+            const confirmBody = document.getElementById('confirmBody');
+            const confirmAckWrap = document.getElementById('confirmAckWrap');
+            const confirmAck = document.getElementById('confirmAck');
+            const confirmAckText = document.getElementById('confirmAckText');
+            const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+            const confirmOkBtn = document.getElementById('confirmOkBtn');
+            const advancedToggle = document.getElementById('advancedToggle');
+            const advancedOptions = document.getElementById('advancedOptions');
+            const tabPrint = document.getElementById('tabPrint');
+            const tabRecords = document.getElementById('tabRecords');
+            const panelPrint = document.getElementById('panelPrint');
+            const panelRecords = document.getElementById('panelRecords');
+
+            // Initialize
+            document.addEventListener('DOMContentLoaded', function () {
+                loadPrinters();
+                loadRecords();
+                setActiveTab('print');
+            });
+
+            // Event listeners
+            fileInput.addEventListener('change', onFileChange);
+            printBtn.addEventListener('click', uploadAndPrint);
+            convertBtn.addEventListener('click', convertToPdf);
+            refreshBtn.addEventListener('click', loadRecords);
+            bulkCleanupBtn.addEventListener('click', bulkCleanupRecords);
+            selectAllRecords.addEventListener('change', toggleSelectAll);
+            printerSelect.addEventListener('change', updateDuplexOptions);
+            tabPrint.addEventListener('click', function () {
+                setActiveTab('print');
+            });
+            tabRecords.addEventListener('click', function () {
+                setActiveTab('records');
+            });
+            advancedToggle.addEventListener('click', function () {
+                const isOpen = advancedOptions.style.display !== 'none';
+                advancedOptions.style.display = isOpen ? 'none' : 'block';
+            });
+            duplexRadios.forEach(radio => {
+                radio.addEventListener('change', updateManualDuplexVisibility);
+            });
+            flipModeRadios.forEach(radio => {
+                radio.addEventListener('change', updateManualDuplexHint);
+            });
+
+            async function loadPrinters() {
+                try {
+                    const resp = await fetch('/api/printers');
+                    if (resp.ok) {
+                        printers = await resp.json();
+                        renderPrinters();
+                        const last = localStorage.getItem('last_printer');
+                        if (last) printerSelect.value = last;
+                        else if (printers.length > 0) printerSelect.value = printers[0].uri;
+                        updateButtons();
+                    } else {
+                        showMessage('加载打印机失败', 'error');
+                    }
+                } catch (e) {
+                    showMessage('加载打印机失败: ' + e.message, 'error');
+                }
+            }
+
+            function renderPrinters() {
+                printerSelect.innerHTML = printers.map(p =>
+                    '<option value="' + p.uri + '" data-duplex="' + p.supportsDuplex + '">' + p.name + '</option>'
+                ).join('');
+                updateDuplexOptions();
+            }
+
+            function updateDuplexOptions() {
+                const selected = printerSelect.selectedOptions[0];
+                if (!selected) return;
+
+                const supportsDuplex = selected.dataset.duplex === 'true';
+
+                if (supportsDuplex) {
+                    duplexAutoWrap.style.display = 'inline-flex';
+                    duplexManualWrap.style.display = 'none';
+                    if (getDuplexMode() === 'manual') setDuplexMode('simplex');
+                } else {
+                    duplexAutoWrap.style.display = 'none';
+                    duplexManualWrap.style.display = 'inline-flex';
+                    if (getDuplexMode() === 'auto') setDuplexMode('simplex');
+                }
+                updateManualDuplexVisibility();
+            }
+
+            function setActiveTab(tab) {
+                const isPrint = tab === 'print';
+                tabPrint.classList.toggle('active', isPrint);
+                tabRecords.classList.toggle('active', !isPrint);
+                panelPrint.classList.toggle('active', isPrint);
+                panelRecords.classList.toggle('active', !isPrint);
+                panelPrint.style.display = isPrint ? 'block' : 'none';
+                panelRecords.style.display = isPrint ? 'none' : 'block';
+            }
+
+            function getCheckedValue(nodes, fallback) {
+                for (const n of nodes) {
+                    if (n.checked) return n.value;
+                }
+                return fallback;
+            }
+
+            function setCheckedValue(nodes, value) {
+                nodes.forEach(n => {
+                    n.checked = n.value === value;
+                });
+            }
+
+            function getDuplexMode() {
+                return getCheckedValue(duplexRadios, 'simplex');
+            }
+
+            function setDuplexMode(value) {
+                setCheckedValue(duplexRadios, value);
+            }
+
+            function getColorMode() {
+                return getCheckedValue(colorRadios, 'false');
+            }
+
+            function getFlipMode() {
+                return getCheckedValue(flipModeRadios, 'face-down');
+            }
+
+            function updateManualDuplexVisibility() {
+                const isManual = getDuplexMode() === 'manual';
+                manualDuplexHint.style.display = isManual ? 'block' : 'none';
+                manualDuplexOptions.style.display = isManual ? 'block' : 'none';
+                if (isManual) updateManualDuplexHint();
+            }
+
+            async function loadRecords() {
+                recordsLoading.style.display = 'block';
+                recordsEmpty.style.display = 'none';
+                recordsTable.style.display = 'none';
+                try {
+                    const resp = await fetch('/api/print-records');
+                    if (resp.ok) {
+                        const records = await resp.json();
+                        if (records.length === 0) {
+                            recordsEmpty.style.display = 'block';
+                        } else {
+                            renderRecords(records);
+                            recordsTable.style.display = 'block';
+                        }
+                    }
+                } catch (e) {
+                    // ignore
+                } finally {
+                    recordsLoading.style.display = 'none';
+                }
+            }
+
+            function renderRecords(records) {
+                const displayRecords = mergeManualDuplexRecords(records);
+                recordsBody.innerHTML = displayRecords.map(rec => {
+                    const statusClass = getStatusClass(rec.status);
+                    const colorBadge = rec.isColor ? '<span class="badge badge-warning">彩色</span>' : '<span class="badge">黑白</span>';
+                    const duplexBadge = formatDuplexBadge(rec);
+                    const pageText = formatPageCount(rec, displayRecords);
+                    return '<tr>' +
+                        '<td class="text-sm"><input type="checkbox" class="record-check" data-id="' + rec.id + '"/></td>' +
+                        '<td class="text-sm">' + formatTime(rec.createdAt) + '</td>' +
+                        '<td class="text-sm truncate" title="' + escapeHtml(rec.filename) + '">' + escapeHtml(rec.filename) + '</td>' +
+                        '<td class="text-sm truncate" title="' + escapeHtml(rec.printerUri) + '">' + escapeHtml(rec.printerUri) + '</td>' +
+                        '<td class="text-sm">' + pageText + '</td>' +
+                        '<td class="text-sm">' + colorBadge + ' ' + duplexBadge + '</td>' +
+                        '<td><span class="badge ' + statusClass + '">' + escapeHtml(rec.status) + '</span></td>' +
+                        '<td class="text-sm">' +
+                        '<span id="jobStatus-' + rec.id + '" class="badge">未知</span>' +
+                        '<button id="jobReasonsToggle-' + rec.id + '" class="link-button" style="display:none;">详情</button>' +
+                        '<div id="jobReasons-' + rec.id + '" class="job-reasons" style="display:none;"></div>' +
+                        '</td>' +
+                        '<td class="text-sm mono">' + (rec.mergedJobId || rec.jobId || '-') + '</td>' +
+                        '<td><button class="btn btn-sm" onclick="cleanupRecord(' + rec.id + ')">清理</button></td>' +
+                        '</tr>';
+                }).join('');
+                bindRecordSelection();
+                updateJobStatuses(displayRecords);
+            }
+
+            function bindRecordSelection() {
+                const checks = document.querySelectorAll('.record-check');
+                checks.forEach(chk => chk.addEventListener('change', updateBulkCleanupState));
+                updateBulkCleanupState();
+            }
+
+            function toggleSelectAll() {
+                const checks = document.querySelectorAll('.record-check');
+                checks.forEach(chk => {
+                    chk.checked = selectAllRecords.checked;
+                });
+                updateBulkCleanupState();
+            }
+
+            function updateBulkCleanupState() {
+                const checks = document.querySelectorAll('.record-check:checked');
+                bulkCleanupBtn.disabled = checks.length === 0;
+                const allChecks = document.querySelectorAll('.record-check');
+                const allChecked = checks.length > 0 && checks.length === allChecks.length;
+                selectAllRecords.checked = allChecked;
+                selectAllRecords.indeterminate = checks.length > 0 && !allChecked;
+            }
+
+            async function bulkCleanupRecords() {
+                const checks = Array.from(document.querySelectorAll('.record-check:checked'));
+                const ids = checks.map(chk => chk.getAttribute('data-id')).filter(Boolean);
+                if (ids.length === 0) return;
+                const ok = await showConfirmModal({
+                    title: '确认清理',
+                    message: '确认清理选中的 ' + ids.length + ' 个打印任务？',
+                    confirmText: '确认清理',
+                    cancelText: '取消'
+                });
+                if (!ok) {
+                    return;
+                }
+                bulkCleanupBtn.disabled = true;
+                let cancelErrors = 0;
+                for (const id of ids) {
+                    try {
+                        const resp = await fetch('/api/print-records/' + id, { method: 'DELETE' });
+                        if (!resp.ok) {
+                            continue;
+                        }
+                        const data = await resp.json();
+                        if (data.cancelError) {
+                            cancelErrors++;
+                        }
+                    } catch (e) {
+                        // ignore
+                    }
+                }
+                if (cancelErrors > 0) {
+                    showMessage('批量清理完成，但有 ' + cancelErrors + ' 个任务取消失败', 'info');
+                } else {
+                    showMessage('批量清理完成', 'success');
+                }
+                await loadRecords();
+            }
+
+            function formatPageCount(rec, records) {
+                if (rec.pageSet === 'odd' || rec.pageSet === 'even') {
+                    let printed = rec.printedPages || 0;
+                    const total = rec.pages || 0;
+                    if (rec.mergedManualDuplex || (rec.duplexMode === 'manual' && rec.pageSet === 'odd' && hasManualDuplexPair(rec, records))) {
+                        printed = total;
+                    }
+                    return printed + ' / ' + total;
+                }
+                return rec.pages || 0;
+            }
+
+            function hasManualDuplexPair(rec, records) {
+                if (!records || records.length === 0) return false;
+                const day = (rec.createdAt || '').slice(0, 10);
+                return records.some(other => {
+                    if (!other || other.id === rec.id) return false;
+                    if (other.duplexMode !== 'manual' || other.pageSet !== 'even') return false;
+                    if (other.filename !== rec.filename || other.printerUri !== rec.printerUri) return false;
+                    if ((other.pages || 0) !== (rec.pages || 0)) return false;
+                    const otherDay = (other.createdAt || '').slice(0, 10);
+                    return otherDay === day;
+                });
+            }
+
+            function mergeManualDuplexRecords(records) {
+                if (!records || records.length === 0) return [];
+                const evenMap = new Map();
+                records.forEach(rec => {
+                    if (!rec || rec.duplexMode !== 'manual' || rec.pageSet !== 'even') return;
+                    const key = manualDuplexKey(rec);
+                    if (!evenMap.has(key)) {
+                        evenMap.set(key, rec);
+                    }
+                });
+                const out = [];
+                records.forEach(rec => {
+                    if (!rec || rec.duplexMode !== 'manual') {
+                        out.push(rec);
+                        return;
+                    }
+                    if (rec.pageSet === 'even') {
+                        // If paired, hide even record in merged view
+                        const key = manualDuplexKey(rec);
+                        if (evenMap.has(key) && hasOddPair(rec, records)) {
+                            return;
+                        }
+                        out.push(rec);
+                        return;
+                    }
+                    if (rec.pageSet === 'odd') {
+                        const key = manualDuplexKey(rec);
+                        const evenRec = evenMap.get(key);
+                        if (evenRec) {
+                            const merged = Object.assign({}, rec);
+                            merged.mergedManualDuplex = true;
+                            merged.mergedJobId = [evenRec.jobId, rec.jobId].filter(Boolean).join(', ');
+                            out.push(merged);
+                            return;
+                        }
+                        out.push(rec);
+                        return;
+                    }
+                    out.push(rec);
+                });
+                return out;
+            }
+
+            function hasOddPair(evenRec, records) {
+                if (!records || records.length === 0) return false;
+                const key = manualDuplexKey(evenRec);
+                return records.some(other => {
+                    if (!other || other.duplexMode !== 'manual' || other.pageSet !== 'odd') return false;
+                    return manualDuplexKey(other) === key;
+                });
+            }
+
+            function manualDuplexKey(rec) {
+                const day = (rec.createdAt || '').slice(0, 10);
+                return [rec.filename, rec.printerUri, rec.pages || 0, day].join('|');
+            }
+
+            async function updateJobStatuses(records) {
+                const tasks = records.filter(rec => rec.jobId).map(async (rec) => {
+                    const el = document.getElementById('jobStatus-' + rec.id);
+                    if (!el) return;
+                    el.textContent = '查询中...';
+                    try {
+                        const resp = await fetch('/api/print-records/' + rec.id + '/status');
+                        if (!resp.ok) {
+                            el.textContent = '查询失败';
+                            return;
+                        }
+                        const data = await resp.json();
+                        applyJobStatus(rec.id, data);
+                    } catch (e) {
+                        el.textContent = '查询失败';
+                    }
+                });
+                await Promise.all(tasks);
+            }
+
+            function applyJobStatus(id, data) {
+                const el = document.getElementById('jobStatus-' + id);
+                if (!el) return;
+                const state = (data && data.state) ? data.state : 'unknown';
+                el.textContent = formatJobState(state);
+                el.className = 'badge ' + jobStateClass(state);
+
+                const toggle = document.getElementById('jobReasonsToggle-' + id);
+                const reasonsEl = document.getElementById('jobReasons-' + id);
+                const reasons = (data && data.reasons) ? data.reasons : [];
+                if (toggle && reasonsEl) {
+                    if (reasons.length > 0) {
+                        reasonsEl.textContent = reasons.join(', ');
+                        toggle.style.display = 'inline';
+                        toggle.onclick = function () {
+                            const isHidden = reasonsEl.style.display === 'none';
+                            reasonsEl.style.display = isHidden ? 'block' : 'none';
+                            toggle.textContent = isHidden ? '收起' : '详情';
+                        };
+                        toggle.textContent = '详情';
+                    } else {
+                        reasonsEl.style.display = 'none';
+                        toggle.style.display = 'none';
+                    }
+                }
+            }
+
+            async function cleanupRecord(id) {
+                const ok = await showConfirmModal({
+                    title: '确认清理',
+                    message: '确认清理该打印任务？这将尝试取消打印并删除记录。',
+                    confirmText: '确认清理',
+                    cancelText: '取消'
+                });
+                if (!ok) {
+                    return;
+                }
+                try {
+                    const resp = await fetch('/api/print-records/' + id, { method: 'DELETE' });
+                    if (!resp.ok) {
+                        showMessage('清理失败: ' + await readError(resp), 'error');
+                        return;
+                    }
+                    const data = await resp.json();
+                    if (data.cancelError) {
+                        showMessage('记录已清理，但取消任务失败: ' + data.cancelError, 'info');
+                    } else {
+                        showMessage('记录已清理', 'success');
+                    }
+                    await loadRecords();
+                } catch (e) {
+                    showMessage('清理失败: ' + e.message, 'error');
+                }
+            }
+
+            window.cleanupRecord = cleanupRecord;
+
+            function formatJobState(state) {
+                switch (state) {
+                    case 'dry-run': return '演练';
+                    case 'pending': return '等待';
+                    case 'pending-held': return '挂起';
+                    case 'processing': return '处理中';
+                    case 'processing-stopped': return '暂停';
+                    case 'canceled': return '已取消';
+                    case 'aborted': return '失败';
+                    case 'completed': return '已完成';
+                    default: return '未知';
+                }
+            }
+
+            function jobStateClass(state) {
+                switch (state) {
+                    case 'dry-run': return 'badge-info';
+                    case 'completed': return 'badge-success';
+                    case 'processing': return 'badge-warning';
+                    case 'pending': return 'badge-warning';
+                    case 'pending-held': return 'badge-warning';
+                    case 'processing-stopped': return 'badge-error';
+                    case 'canceled': return 'badge-error';
+                    case 'aborted': return 'badge-error';
+                    default: return '';
+                }
+            }
+
+            function getStatusClass(status) {
+                switch (status) {
+                    case 'printed': return 'badge-success';
+                    case 'dry-run': return 'badge-info';
+                    case 'queued': return 'badge-warning';
+                    case 'error': return 'badge-error';
+                    default: return '';
+                }
+            }
+
+            function formatTime(t) {
+                if (!t) return '-';
+                const d = new Date(t);
+                return d.toLocaleString('zh-CN', {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+
+            function formatDuplexBadge(rec) {
+                const mode = rec.duplexMode || (rec.isDuplex ? 'auto' : 'simplex');
+                if (mode === 'manual') {
+                    if (rec.mergedManualDuplex) {
+                        return '<span class="badge badge-success">双面完成（偶+奇）</span>';
+                    }
+                    const set = rec.pageSet === 'odd' ? '奇数页' : (rec.pageSet === 'even' ? '偶数页' : '全部');
+                    return '<span class="badge badge-info">手动双面</span><span class="badge">' + set + '</span>';
+                }
+                if (mode === 'auto' || rec.isDuplex) {
+                    return '<span class="badge badge-info">双面（自动）</span>';
+                }
+                return '<span class="badge">单面</span>';
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return str.replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function onFileChange(e) {
+                const f = e.target.files[0];
+                clearPreview();
+                if (!f) return;
+
+                selectedFile = f;
+                downloadName = f.name.replace(/\.[^/.]+$/, '') + '.pdf';
+
+                if (f.type === 'application/pdf') {
+                    previewUrl = URL.createObjectURL(f);
+                    previewType = 'pdf';
+                    pdfBlob = f;
+                    converted = true;
+                    showPreview();
+                } else if (f.type.startsWith('image/')) {
+                    previewUrl = URL.createObjectURL(f);
+                    previewType = 'image';
+                    pdfBlob = null;
+                    converted = false;
+                    showPreview();
+                } else if (isOfficeFile(f)) {
+                    previewType = 'text';
+                    previewText.textContent = 'Office 文档（无法预览）。点击"转换"生成 PDF。';
+                    pdfBlob = null;
+                    converted = false;
+                    showPreview();
+                } else if (f.type.startsWith('text/') || /\.(txt|md|html)$/i.test(f.name)) {
+                    const reader = new FileReader();
+                    reader.onload = function () {
+                        previewText.textContent = reader.result;
+                        previewType = 'text';
+                        showPreview();
+                    };
+                    reader.readAsText(f);
+                    pdfBlob = null;
+                    converted = false;
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = function () {
+                        const text = typeof reader.result === 'string' ? reader.result : '';
+                        previewText.textContent = text.slice(0, 10000) || 'No preview available';
+                        previewType = 'text';
+                        showPreview();
+                    };
+                    reader.readAsText(f);
+                    pdfBlob = null;
+                    converted = false;
+                }
+
+                estimatePages();
+                updateButtons();
+            }
+
+            function updateManualDuplexHint() {
+                const flipMode = getFlipMode();
+                let flipText = '将纸叠整体翻转（已打印面朝下，页头朝里、页尾朝外）放回纸盒';
+                if (flipMode === 'face-up') {
+                    flipText = '将纸叠整体翻转（已打印面朝上，页头朝里、页尾朝外）放回纸盒';
+                }
+                manualDuplexSteps.innerHTML = [
+                    '先打印偶数页',
+                    flipText,
+                    '再打印奇数页'
+                ].map(item => '<li>' + item + '</li>').join('');
+            }
+
+            function isOfficeFile(f) {
+                return /\.(docx?|pptx?|xlsx?)$/i.test(f.name) || [
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'application/msword',
+                    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                    'application/vnd.ms-powerpoint',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/vnd.ms-excel'
+                ].includes(f.type);
+            }
+
+            function showPreview() {
+                imagePreview.style.display = 'none';
+                pdfPreview.style.display = 'none';
+                textPreview.style.display = 'none';
+                noPreview.style.display = 'none';
+
+                if (previewType === 'image') {
+                    previewImg.src = previewUrl;
+                    imagePreview.style.display = 'flex';
+                } else if (previewType === 'pdf') {
+                    previewFrame.src = previewUrl;
+                    pdfPreview.style.display = 'block';
+                } else if (previewType === 'text') {
+                    textPreview.style.display = 'block';
+                } else {
+                    noPreview.style.display = 'block';
+                }
+
+                if (previewUrl && (previewType === 'pdf' || previewType === 'image')) {
+                    downloadLink.href = previewUrl;
+                    downloadLink.download = downloadName;
+                    downloadLink.style.display = 'inline-block';
+                } else {
+                    downloadLink.style.display = 'none';
+                }
+            }
+
+            function clearPreview() {
+                if (previewUrl) {
+                    try { URL.revokeObjectURL(previewUrl); } catch (e) { }
+                }
+                previewUrl = '';
+                previewType = '';
+                pdfBlob = null;
+                converted = false;
+                selectedFile = null;
+                downloadName = '';
+                pageEstimate.style.display = 'none';
+                showPreview();
+            }
+
+            function updateButtons() {
+                const hasPrinter = printerSelect.value !== '';
+                const hasFile = !!selectedFile;
+                const canPrintFile = !!pdfBlob || hasFile;
+
+                printBtn.disabled = !hasPrinter || !canPrintFile || converting;
+                convertBtn.disabled = !hasFile || converting || (selectedFile && selectedFile.type === 'application/pdf');
+            }
+
+            async function estimatePages() {
+                const fileForEstimate = pdfBlob || selectedFile;
+                if (!fileForEstimate) return;
+
+                const form = new FormData();
+                const name = downloadName || fileForEstimate.name || 'document.pdf';
+                form.append('file', fileForEstimate, name);
+
+                try {
+                    const resp = await fetch('/api/estimate', {
+                        method: 'POST',
+                        body: form
+                    });
+                    if (!resp.ok) {
+                        showMessage(await readError(resp), 'error');
+                        return;
+                    }
+                    const data = await resp.json();
+                    pageCount.textContent = data.pages;
+                    estimatedMark.style.display = data.estimated ? 'inline' : 'none';
+                    pageEstimate.style.display = 'block';
+                } catch (e) {
+                    showMessage('估算失败: ' + e.message, 'error');
+                }
+            }
+
+            async function convertToPdf() {
+                if (!selectedFile) {
+                    showMessage('No file selected', 'error');
+                    return;
+                }
+
+                converting = true;
+                conversionStatus.style.display = 'block';
+                statusText.textContent = '转换中...';
+                statusText.className = 'status-text status-info';
+                updateButtons();
+
+                try {
+                    let blob = null;
+
+                    if (isOfficeFile(selectedFile)) {
+                        blob = await convertOfficeToPdf(selectedFile);
+                    } else if (selectedFile.type.startsWith('image/')) {
+                        blob = await imageFileToPdfBlob(selectedFile);
+                    } else if (selectedFile.type.startsWith('text/') || /\.(txt|md|html)$/i.test(selectedFile.name)) {
+                        const text = await selectedFile.text();
+                        blob = textToPdfBlob(text);
+                    } else {
+                        try {
+                            const text = await selectedFile.text();
+                            blob = textToPdfBlob(text);
+                        } catch (e) {
+                            throw new Error('Unsupported file type for conversion');
+                        }
+                    }
+
+                    pdfBlob = blob;
+                    previewUrl = URL.createObjectURL(blob);
+                    previewType = 'pdf';
+                    converted = true;
+                    statusText.textContent = '已转换为 PDF';
+                    statusText.className = 'status-text status-success';
+                    showPreview();
+                    estimatePages();
+                } catch (e) {
+                    showMessage('转换失败: ' + e.message, 'error');
+                    statusText.textContent = '转换失败';
+                    statusText.className = 'status-text status-error';
+                } finally {
+                    converting = false;
+                    updateButtons();
+                }
+            }
+
+            async function convertOfficeToPdf(file) {
+                const fd = new FormData();
+                fd.append('file', file, file.name);
+
+                const resp = await fetch('/api/convert', {
+                    method: 'POST',
+                    body: fd
+                });
+
+                if (!resp.ok) {
+                    const t = await resp.text();
+                    throw new Error('server conversion failed: ' + t);
+                }
+
+                const blob = await resp.blob();
+                if (blob.type !== 'application/pdf') {
+                    showMessage('已收到已转换文件 (mime: ' + blob.type + ')', 'info');
+                }
+                return blob;
+            }
+
+            function imageFileToPdfBlob(file) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = function () {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+                        const imgData = canvas.toDataURL('image/jpeg', 1.0);
+
+                        // Create PDF using canvas dimensions
+                        const pdfContent = createPdfFromImage(img.width, img.height, imgData);
+                        resolve(new Blob([pdfContent], { type: 'application/pdf' }));
+                    };
+                    img.onerror = function () {
+                        reject(new Error('Failed to load image for conversion'));
+                    };
+                    img.src = URL.createObjectURL(file);
+                });
+            }
+
+            function createPdfFromImage(width, height, imgData) {
+                // Simple PDF generation for single page image
+                const pdf = '%PDF-1.4\n' +
+                    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n' +
+                    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n' +
+                    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + width + ' ' + height + '] /Contents 4 0 R /Resources << /XObject << /Im0 5 0 R >> >> >> endobj\n' +
+                    '4 0 obj << /Length 44 >> stream\nq ' + width + ' 0 0 ' + height + ' 0 0 cm /Im0 Do Q\nendstream\nendobj\n';
+
+                const base64Data = imgData.split(',')[1];
+                const imgLen = base64Data.length;
+
+                const xref = '5 0 obj << /Type /XObject /Subtype /Image /Width ' + width + ' /Height ' + height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + imgLen + ' >> stream\n' + base64Data + '\nendstream\nendobj\n';
+
+                return pdf + xref + 'xref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000266 00000 n \n0000000360 00000 n \ntrailer << /Size 6 /Root 1 0 R >>\nstartxref\n0\n%%EOF';
+            }
+
+            function textToPdfBlob(text) {
+                // Simple text to PDF - create a basic PDF with text
+                const lines = text.split('\n').slice(0, 50); // Limit lines
+                const pdfContent = createPdfFromText(lines);
+                return new Blob([pdfContent], { type: 'application/pdf' });
+            }
+
+            function createPdfFromText(lines) {
+                let content = '';
+                let y = 750;
+                for (const line of lines) {
+                    if (y < 50) break;
+                    const escaped = line.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)').slice(0, 80);
+                    content += 'BT /F1 12 Tf 50 ' + y + ' Td (' + escaped + ') Tj ET\n';
+                    y -= 15;
+                }
+
+                const stream = 'stream\n' + content + 'endstream';
+                const streamLen = stream.length;
+
+                const pdf = '%PDF-1.4\n' +
+                    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n' +
+                    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n' +
+                    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n' +
+                    '4 0 obj << /Length ' + streamLen + ' >>\n' + stream + '\nendobj\n' +
+                    '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n' +
+                    'xref\n0 6\n0000000000 65535 f \ntrailer << /Size 6 /Root 1 0 R >>\nstartxref\n0\n%%EOF';
+
+                return pdf;
+            }
+
+            async function uploadAndPrint() {
+                const printer = printerSelect.value;
+                if (!printer) {
+                    showMessage('请选择打印机', 'error');
+                    return;
+                }
+
+                let fileToSend = null;
+                let filename = '';
+
+                if (pdfBlob) {
+                    fileToSend = pdfBlob;
+                    filename = downloadName || (selectedFile && selectedFile.name.replace(/\.[^/.]+$/, '') + '.pdf') || 'document.pdf';
+                } else if (selectedFile) {
+                    fileToSend = selectedFile;
+                    filename = selectedFile.name;
+                } else {
+                    showMessage('没有可打印的文件', 'error');
+                    return;
+                }
+
+                const duplexMode = getDuplexMode();
+
+                if (duplexMode === 'manual') {
+                    await printManualDuplex(printer, fileToSend, filename);
+                } else {
+                    await printSingle(printer, fileToSend, filename, duplexMode === 'auto');
+                }
+            }
+
+            async function printSingle(printer, fileToSend, filename, isDuplex) {
+                const form = new FormData();
+                form.append('file', fileToSend, filename);
+                form.append('printer', printer);
+                form.append('duplex', isDuplex ? 'true' : 'false');
+                form.append('color', getColorMode() === 'true' ? 'true' : 'false');
+                if (dryRunToggle && dryRunToggle.checked) {
+                    form.append('dry_run', 'true');
+                }
+
+                printBtn.disabled = true;
+                printBtn.textContent = '打印中...';
+
+                try {
+                    const resp = await fetch('/api/print', {
+                        method: 'POST',
+                        body: form
+                    });
+
+                    if (!resp.ok) {
+                        showMessage(await readError(resp), 'error');
+                        return;
+                    }
+
+                    const j = await resp.json();
+                    showMessage('任务已加入队列: ' + (j.jobId || ''), 'success');
+                    pageEstimate.style.display = 'none';
+                    localStorage.setItem('last_printer', printer);
+
+                    // Refresh records
+                    await loadRecords();
+                } catch (e) {
+                    showMessage(e.message, 'error');
+                } finally {
+                    printBtn.disabled = false;
+                    printBtn.textContent = '打印';
+                    updateButtons();
+                }
+            }
+
+            async function printManualDuplex(printer, fileToSend, filename) {
+                printBtn.disabled = true;
+
+                try {
+                    // Step 1: Print even pages
+                    printBtn.textContent = '打印偶数页...';
+                    let form = new FormData();
+                    form.append('file', fileToSend, filename);
+                    form.append('printer', printer);
+                    form.append('duplex', 'false');
+                    form.append('color', getColorMode() === 'true' ? 'true' : 'false');
+                    form.append('pages', 'even');
+                    if (dryRunToggle && dryRunToggle.checked) {
+                        form.append('dry_run', 'true');
+                    }
+
+                    let resp = await fetch('/api/print', {
+                        method: 'POST',
+                        body: form
+                    });
+
+                    if (!resp.ok) {
+                        showMessage('打印偶数页失败: ' + await readError(resp), 'error');
+                        return;
+                    }
+
+                    const evenResult = await resp.json();
+                    const totalPages = evenResult.pages || 0;
+
+                    if (totalPages === 0) {
+                        showMessage('没有偶数页，直接打印奇数页。', 'info');
+                    } else {
+                        const jobTip = evenResult.jobId ? ('（Job ID: ' + evenResult.jobId + '）') : '';
+                        showMessage('偶数页已提交打印队列' + jobTip + '，请确认打印完成。', 'success');
+                        await loadRecords();
+                        const confirmMsg = '偶数页已提交打印队列' + jobTip + '。请确认打印机已完成偶数页打印并取出纸张，然后继续打印奇数页。';
+                        const ok = await showConfirmModal({
+                            title: '继续打印奇数页',
+                            message: confirmMsg,
+                            confirmText: '继续打印',
+                            cancelText: '取消',
+                            requireAck: true,
+                            ackText: '已确认偶数页打印完成并取出纸张'
+                        });
+                        if (!ok) {
+                            showMessage('已取消奇数页打印', 'info');
+                            await loadRecords();
+                            return;
+                        }
+                    }
+
+                    // Step 2: Print odd pages
+                    printBtn.textContent = '打印奇数页...';
+                    form = new FormData();
+                    form.append('file', fileToSend, filename);
+                    form.append('printer', printer);
+                    form.append('duplex', 'false');
+                    form.append('color', getColorMode() === 'true' ? 'true' : 'false');
+                    form.append('pages', 'odd');
+                    if (dryRunToggle && dryRunToggle.checked) {
+                        form.append('dry_run', 'true');
+                    }
+
+                    resp = await fetch('/api/print', {
+                        method: 'POST',
+                        body: form
+                    });
+
+                    if (!resp.ok) {
+                        showMessage('打印奇数页失败: ' + await readError(resp), 'error');
+                        await loadRecords();
+                        return;
+                    }
+
+                    const oddResult = await resp.json();
+                    showMessage('手动双面打印完成！偶数页: ' + (evenResult.jobId || '') + ', 奇数页: ' + (oddResult.jobId || ''), 'success');
+                    pageEstimate.style.display = 'none';
+                    localStorage.setItem('last_printer', printer);
+
+                    // Refresh records
+                    await loadRecords();
+                } catch (e) {
+                    showMessage(e.message, 'error');
+                } finally {
+                    printBtn.disabled = false;
+                    printBtn.textContent = '打印';
+                    updateButtons();
+                }
+            }
+
+            async function readError(resp) {
+                try {
+                    const data = await resp.json();
+                    return data.error || resp.statusText;
+                } catch (e) {
+                    try {
+                        const text = await resp.text();
+                        return text || resp.statusText;
+                    } catch (err) {
+                        return resp.statusText;
+                    }
+                }
+            }
+
+            function showMessage(text, type) {
+                message.textContent = text;
+                message.className = 'message message-' + (type || 'info');
+            }
+
+            function showConfirmModal(opts) {
+                const title = (opts && opts.title) ? opts.title : '确认操作';
+                const body = (opts && opts.message) ? opts.message : '';
+                const confirmText = (opts && opts.confirmText) ? opts.confirmText : '确定';
+                const cancelText = (opts && opts.cancelText) ? opts.cancelText : '取消';
+                const requireAck = !!(opts && opts.requireAck);
+                const ackText = (opts && opts.ackText) ? opts.ackText : '';
+
+                confirmTitle.textContent = title;
+                confirmBody.textContent = body;
+                confirmCancelBtn.textContent = cancelText;
+                confirmOkBtn.textContent = confirmText;
+                confirmModal.style.display = 'flex';
+
+                if (requireAck) {
+                    confirmAckWrap.style.display = 'flex';
+                    confirmAck.checked = false;
+                    confirmAckText.textContent = ackText;
+                    confirmOkBtn.disabled = true;
+                } else {
+                    confirmAckWrap.style.display = 'none';
+                    confirmAck.checked = false;
+                    confirmOkBtn.disabled = false;
+                }
+
+                return new Promise(resolve => {
+                    const cleanup = () => {
+                        confirmModal.style.display = 'none';
+                        confirmOkBtn.removeEventListener('click', onOk);
+                        confirmCancelBtn.removeEventListener('click', onCancel);
+                        confirmAck.removeEventListener('change', onAck);
+                        document.removeEventListener('keydown', onKeydown);
+                    };
+                    const onOk = () => {
+                        cleanup();
+                        resolve(true);
+                    };
+                    const onCancel = () => {
+                        cleanup();
+                        resolve(false);
+                    };
+                    const onAck = () => {
+                        if (requireAck) {
+                            confirmOkBtn.disabled = !confirmAck.checked;
+                        }
+                    };
+                    const onKeydown = (e) => {
+                        if (e.key === 'Escape') {
+                            onCancel();
+                        }
+                    };
+                    confirmOkBtn.addEventListener('click', onOk);
+                    confirmCancelBtn.addEventListener('click', onCancel);
+                    confirmAck.addEventListener('change', onAck);
+                    document.addEventListener('keydown', onKeydown);
+                });
+            }
+        })();
+    </script>
+</body>
+
+</html>
